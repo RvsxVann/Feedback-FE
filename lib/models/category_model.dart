@@ -1,18 +1,19 @@
-import 'package:ukl_frontend/config/api_config.dart';
-
 class CategoryModel {
   final int id;
   final String name;
+  final bool isActive;
 
   CategoryModel({
     required this.id,
-    required this.name
+    required this.name,
+    required this.isActive,
   });
 
   factory CategoryModel.fromJson(Map<String, dynamic> json) {
     return CategoryModel(
       id: json['id'],
-      name: json['name']
+      name: json['name'] ?? '',
+      isActive: json['isActive'] ?? true,
     );
   }
 }
