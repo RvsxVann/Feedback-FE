@@ -122,24 +122,34 @@ class _TeacherViewState extends State<TeacherView> with SingleTickerProviderStat
   }
 
   Future<void> _deleteCategory(int id) async {
-    try {
-      await _categoryServices.deleteCategory(id);
-      await _loadData();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Kategori dinonaktifkan')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menonaktifkan: $e')));
-    }
-  }
+    final category = categories.firstWhere((c) => c.id == id);
+    final isCurrentlyActive = category.isActive;
+    
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Konfirmasi'),
+        content: Text(isCurrentlyActive 
+          ? 'Nonaktifkan kategori ini?' 
+          : 'Aktifkan kategori ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ya')),
+        ],
+      ),
+    );
 
-  Future<void> _toggleCategory(int id) async {
-    try {
-      await _categoryServices.toggleCategory(id);
-      await _loadData();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Status kategori diperbarui')));
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal mengubah status: $e')));
+    if (result == true) {
+      try {
+        await _categoryServices.toggleCategory(id);
+        await _loadData();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(isCurrentlyActive ? 'Kategori dinonaktifkan' : 'Kategori diaktifkan'),
+        ));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e')));
+      }
     }
   }
 
@@ -288,9 +298,8 @@ class _TeacherViewState extends State<TeacherView> with SingleTickerProviderStat
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      IconButton(onPressed: () => _toggleCategory(category.id), icon: const Icon(Icons.toggle_on_outlined)),
                       IconButton(onPressed: () => _editCategory(category), icon: const Icon(Icons.edit)),
-                      IconButton(onPressed: () => _deleteCategory(category.id), icon: const Icon(Icons.delete_outline)),
+                      IconButton(onPressed: () => _deleteCategory(category.id), icon: Icon(category.isActive ? Icons.cancel_outlined : Icons.check_circle_outline)),
                     ],
                   ),
                 );
